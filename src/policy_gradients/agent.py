@@ -6,7 +6,6 @@ import torch.nn as nn
 import torch.optim as optim
 import numpy as np
 from copy import deepcopy
-import gym
 from .models import *
 from .torch_utils import *
 from .steps import value_step, step_with_mode
@@ -40,6 +39,16 @@ class Trainer():
         '''
         # Parameter Loading
         self.params = Parameters(params)
+        # Opt-in correction: old configurations keep the released behavior.
+        self.params.TRPO_KL_SCHEDULE = params.get('trpo_kl_schedule', 'released')
+        if self.TRPO_KL_SCHEDULE not in ('released', 'corrected'):
+            raise ValueError('trpo_kl_schedule must be released or corrected')
+        if self.TRPO_KL_SCHEDULE == 'corrected':
+            if self.MODE != 'trpo':
+                raise ValueError('The corrected KL schedule is only supported for TRPO')
+            if (self.TRAIN_STEPS < 1 or not np.isfinite([self.MAX_KL, self.MAX_KL_FINAL]).all()
+                    or min(self.MAX_KL, self.MAX_KL_FINAL) <= 0):
+                raise ValueError('Corrected KL scheduling requires a positive horizon and finite positive KL bounds')
 
         # Whether or not the value network uses the current timestep
         time_in_state = self.VALUE_CALC == "time"
@@ -430,7 +439,13 @@ class Trainer():
                 saps.advantages, self.policy_model, self.params, 
                 store_to_pass, self.n_steps]
 
-        self.MAX_KL += self.MAX_KL_INCREMENT 
+        if self.TRPO_KL_SCHEDULE == 'corrected':
+            # Advance BEFORE the update, matching the released statement's timing.
+            # Update k uses start + k * (final - start) / TRAIN_STEPS (k starts at 1).
+            self.params.MAX_KL += self.params.MAX_KL_INCREMENT
+        else:
+            # Preserve the release's shadow attribute for controlled comparisons.
+            self.MAX_KL += self.MAX_KL_INCREMENT
 
         # Policy optimization step
         surr_loss = self.policy_step(*args).mean()

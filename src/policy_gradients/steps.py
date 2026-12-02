@@ -323,6 +323,11 @@ def trpo_step(all_states, actions, old_log_ps, rewards, returns, not_dones, advs
     Returns:
     - The TRPO loss; main job is to mutate the net
     '''    
+    # Record the bound actually consumed here, not the trainer's shadow attribute.
+    # Reading/logging this scalar requires no extra rollout or random draw.
+    kl_bound = float(params.MAX_KL)
+    params.LAST_TRPO_KL = kl_bound
+
     # Initial setup
     initial_parameters = flatten(net.parameters()).clone()
     pds = net(all_states)
@@ -351,7 +356,7 @@ def trpo_step(all_states, actions, old_log_ps, rewards, returns, not_dones, advs
     # Find KL constrained gradient step
     step = cg_solve(fisher_product, flat_grad, params.CG_STEPS)
 
-    max_step_coeff = (2 * params.MAX_KL / (step @ fisher_product(step)))**(0.5)
+    max_step_coeff = (2 * kl_bound / (step @ fisher_product(step)))**(0.5)
     max_trpo_step = max_step_coeff * step
 
     if store and params.SHOULD_LOG_KL:
@@ -366,7 +371,7 @@ def trpo_step(all_states, actions, old_log_ps, rewards, returns, not_dones, advs
             test_pds = net(all_states)
             test_action_log_probs = net.get_loglikelihood(test_pds, actions)
             new_reward = surrogate_reward(advs, new=test_action_log_probs, old=old_log_ps).mean()
-            if new_reward <= surr_rew or net.calc_kl(pds, test_pds).mean() > params.MAX_KL:
+            if new_reward <= surr_rew or net.calc_kl(pds, test_pds).mean() > kl_bound:
                 return -float('inf')
             return new_reward - surr_rew
         expected_improve = flat_grad @ max_trpo_step

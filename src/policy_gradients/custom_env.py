@@ -1,4 +1,7 @@
 import numpy as np
+from gym.spaces.discrete import Discrete
+from gym.spaces.box import Box as Continuous
+import gym
 from .torch_utils import RunningStat, ZFilter, Identity, StateWithTime, RewardFilter
 
 class Env:
@@ -14,18 +17,9 @@ class Env:
     Provides the same API (init, step, reset) as the OpenAI gym
     '''
     def __init__(self, game, norm_states, norm_rewards, params, add_t_with_horizon=None, clip_obs=None, clip_rew=None):
-        # Explicit opt-in: never silently replace the paper's v2 environments.
-        backend = getattr(params, 'env_backend', 'gym')
-        if backend == 'gymnasium':
-            import gymnasium as gym
-        elif backend == 'gym':
-            import gym
-        else:
-            raise ValueError('Unknown environment backend: ' + backend)
-        Discrete, Continuous = gym.spaces.Discrete, gym.spaces.Box
         self.env = gym.make(game)
-        clip_obs = None if clip_obs is None or clip_obs < 0 else clip_obs
-        clip_rew = None if clip_rew is None or clip_rew < 0 else clip_rew
+        clip_obs = None if clip_obs < 0 else clip_obs
+        clip_rew = None if clip_rew < 0 else clip_rew
 
         # Environment type
         self.is_discrete = type(self.env.action_space) == Discrete
@@ -39,19 +33,7 @@ class Env:
         
         # Number of features
         assert len(self.env.observation_space.shape) == 1
-        seed = getattr(params, 'seed', None)
-        if seed is not None:
-            self.env.action_space.seed(seed)
-            if backend == 'gym':
-                self.env.seed(seed)
-                initial_state = self.env.reset()
-            else:
-                initial_state = self.env.reset(seed=seed)
-        else:
-            initial_state = self.env.reset()
-        if isinstance(initial_state, tuple):
-            initial_state = initial_state[0]
-        self.num_features = initial_state.shape[0]
+        self.num_features = self.env.reset().shape[0]
 
         # Support for state normalization or using time as a feature
         self.state_filter = Identity()
@@ -74,8 +56,6 @@ class Env:
     def reset(self):
         # Reset the state, and the running total reward
         start_state = self.env.reset()
-        if isinstance(start_state, tuple):
-            start_state = start_state[0]
         self.total_true_reward = 0.0
         self.counter = 0.0
         self.state_filter.reset()
@@ -83,13 +63,7 @@ class Env:
         return self.state_filter(start_state, reset=True)
 
     def step(self, action):
-        result = self.env.step(action)
-        if len(result) == 5:
-            state, reward, terminated, truncated, info = result
-            # Preserve the original trainer's treatment of time-limit endings.
-            is_done = terminated or truncated
-        else:
-            state, reward, is_done, info = result
+        state, reward, is_done, info = self.env.step(action)
         state = self.state_filter(state)
         self.total_true_reward += reward
         self.counter += 1

@@ -2,7 +2,7 @@
 
 ## Training with raw observations
 
-The [Walker2d-v2](../../configs/walker_trpo.py), [Hopper-v2](../../configs/hopper_trpo.py) and [Humanoid-v2](../../configs/humanoid_trpo.py) presets each add one setting to the released TRPO configuration:
+The [Walker2d-v2](../../configs/walker_trpo_norm_states_false.py), [Hopper-v2](../../configs/hopper_trpo_norm_states_false.py) and [Humanoid-v2](../../configs/humanoid_trpo_norm_states_false.py) presets each add one setting to the released TRPO configuration:
 
 ```python
 "norm_states": [False],

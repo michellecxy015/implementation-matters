@@ -29,8 +29,8 @@ The runner takes `--code-root` pointing to the original `humanoid-split-norm-stu
 
 | Notebook | Contents |
 | --- | --- |
-| [TRPO Learning Curves](TRPO_Learning_Curves.ipynb) | Raw and smoothed training returns across the three tasks. |
-| [Normalization Diagnostics](Normalization_Diagnostics.ipynb) | Observation scales, actor and critic activations, and critic fit. |
-| [TRPO Update Diagnostics](TRPO_Update_Diagnostics.ipynb) | Policy update diagnostics and uncertainty across trained models. |
+| [TRPO Learning Curves](../TRPO_Learning_Curves.ipynb) | Raw and smoothed training returns across the three tasks. |
+| [Normalization Diagnostics](../Normalization_Diagnostics.ipynb) | Observation scales, actor and critic activations, and critic fit. |
+| [TRPO Update Diagnostics](../TRPO_Update_Diagnostics.ipynb) | Policy update diagnostics and uncertainty across trained models. |
 
 Open the notebooks directly on GitHub to view their embedded figures. Re-executing their comment-only cells in Jupyter clears the displayed output.

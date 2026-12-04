@@ -8,6 +8,7 @@ with open("../src/MuJoCo.json") as f:
     BASE_CONFIG = json.load(f)
 
 PARAMS = {
+    "norm_states": [False],
     "game": ["Hopper-v2"],
     "mode": ["trpo"],
     "out_dir": ["results/trpo_hopper/agents"],
